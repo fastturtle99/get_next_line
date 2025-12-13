@@ -6,78 +6,71 @@
 /*   By: anasufi <anasufi@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/15 20:03:01 by anasufi           #+#    #+#             */
-/*   Updated: 2025/11/26 07:48:14 by anasufi          ###   ########.fr       */
+/*   Updated: 2025/12/14 00:17:10 by anasufi          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
 
-size_t	ft_strlen(const char *s)
+char	*ft_strchr(char *s, int c)
 {
-	size_t	i;
-
-	i = 0;
-	if (!s)
-		return (0);
-	while (s[i] != '\0')
-		i++;
-	return (i);
-}
-
-char	*ft_strchr(const char *s, int c)
-{
-	int	i;
-
 	if (!s)
 		return (NULL);
-	i = 0;
-	while (s[i] != '\0')
+	while (*s)
 	{
-		if (s[i] == (char)c)
-			return ((char *)&s[i]);
-		i++;
+		if (*s == (unsigned char)c)
+			return (s);
+		s++;
 	}
-	if (c == '\0')
-		return ((char *)&s[i]);
+	if (*s == (unsigned char)c)
+		return (s);
 	return (NULL);
 }
 
-char	*ft_strdup(const char *s)
+size_t	ft_strlen(char *s)
 {
-	char	*dup;
-	size_t	i;
 	size_t	len;
 
 	if (!s)
-		return (NULL);
+		return (0);
+	len = 0;
+	while (s[len])
+		len++;
+	return (len);
+}
+
+char	*ft_strdup(char *s)
+{
+	char	*new;
+	size_t	i;
+	size_t	len;
+
 	len = ft_strlen(s);
-	dup = (char *)malloc(len + 1);
-	if (!dup)
+	new = malloc(len + 1);
+	if (!new)
 		return (NULL);
 	i = 0;
 	while (i < len)
 	{
-		dup[i] = s[i];
+		new[i] = s[i];
 		i++;
 	}
-	dup[i] = '\0';
-	return (dup);
+	new[i] = '\0';
+	return (new);
 }
 
-char	*ft_substr(const char *s, unsigned int start, size_t len)
+char	*ft_substr(char *s, unsigned int start, size_t len)
 {
 	char	*sub;
 	size_t	i;
-	size_t	s_len;
 
 	if (!s)
 		return (NULL);
-	s_len = ft_strlen(s);
-	if (start >= s_len)
+	if (start >= ft_strlen(s))
 		return (ft_strdup(""));
-	if (len > s_len - start)
-		len = s_len - start;
-	sub = (char *)malloc(len + 1);
+	if (len > ft_strlen(s) - start)
+		len = ft_strlen(s) - start;
+	sub = malloc(len + 1);
 	if (!sub)
 		return (NULL);
 	i = 0;
@@ -90,29 +83,17 @@ char	*ft_substr(const char *s, unsigned int start, size_t len)
 	return (sub);
 }
 
-char	*ft_strjoin(const char *s1, const char *s2)
+void	*ft_memcpy(void *dst, void *src, size_t n)
 {
-	char	*new_str;
-	size_t	len1;
-	size_t	len2;
 	size_t	i;
 
-	len1 = ft_strlen(s1);
-	len2 = ft_strlen(s2);
-	new_str = (char *)malloc(len1 + len2 + 1);
-	if (!new_str)
+	if (!dst && !src)
 		return (NULL);
 	i = 0;
-	while (i < len1)
+	while (i < n)
 	{
-		new_str[i] = s1[i];
+		((unsigned char *)dst)[i] = ((unsigned char *)src)[i];
 		i++;
 	}
-	while (i < len1 + len2)
-	{
-		new_str[i] = s2[i - len1];
-		i++;
-	}
-	new_str[i] = '\0';
-	return (new_str);
+	return (dst);
 }

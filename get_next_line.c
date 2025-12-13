@@ -6,102 +6,121 @@
 /*   By: anasufi <anasufi@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/15 20:01:32 by anasufi           #+#    #+#             */
-/*   Updated: 2025/11/26 07:50:04 by anasufi          ###   ########.fr       */
+/*   Updated: 2025/12/14 00:16:37 by anasufi          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
 
-#ifndef BUFFER_SIZE
-# define BUFFER_SIZE 1024
-#endif
-
-static char	*append_buf(char *stash, char *buf)
+void	update_stash(char **ptr_stash)
 {
-	if (!stash)
-		return (ft_strdup(buf));
-	return (ft_strjoin(stash, buf));
+	char	*temp;
+
+	temp = ft_strdup(ft_strchr(*ptr_stash, '\n') + 1);
+	free(*ptr_stash);
+	*ptr_stash = temp;
 }
 
-static char	*read_to_stash(int fd, char *stash)
+char	*read_to_stash(char *stash, char *buff)
 {
-	char	*buf;
-	ssize_t	bytes_read;
-	char	*tmp;
+	char	*temp;
+	int		len;
 
-	buf = malloc(BUFFER_SIZE + 1);
-	if (!buf)
-		return (NULL);
-	bytes_read = 1;
-	while (bytes_read > 0 && (!stash || !ft_strchr(stash, '\n')))
+	len = 0;
+	temp = NULL;
+	if (stash)
 	{
-		bytes_read = read(fd, buf, BUFFER_SIZE);
-		if (bytes_read <= 0)
-			break ;
-		buf[bytes_read] = '\0';
-		tmp = append_buf(stash, buf);
-		if (!tmp)
-			return (free(buf), free(stash), NULL);
+		temp = ft_strdup(stash);
 		free(stash);
-		stash = tmp;
+		len = ft_strlen(temp) + ft_strlen(buff);
+		stash = malloc(len + 1);
+		if (stash == NULL)
+			return (NULL);
+		ft_memcpy(stash, temp, ft_strlen(temp) + 1);
+		stash[ft_strlen(temp)] = '\0';
+		ft_memcpy(ft_strchr(stash, '\0'), buff, ft_strlen(buff));
+		stash[len] = '\0';
+		free(temp);
 	}
-	free(buf);
-	if (bytes_read < 0)
-		return (free(stash), NULL);
+	else if (!stash)
+	{
+		stash = ft_strdup(buff);
+	}
 	return (stash);
 }
 
-static char	*extract_line(char *stash)
+char	*extract_line(char **ptr_stash, char **ptr_buff, ssize_t n)
 {
-	char	*newline_pos;
-	size_t	len;
+	char	*line;
 
-	if (!stash)
-		return (NULL);
-	newline_pos = ft_strchr(stash, '\n');
-	if (newline_pos)
+	line = NULL;
+	if (*ptr_stash && **ptr_stash && n == 0)
 	{
-		len = (size_t)(newline_pos - stash) + 1;
-		return (ft_substr(stash, 0, len));
+		line = ft_strdup(*ptr_stash);
+		free(*ptr_stash);
+		*ptr_stash = NULL;
+		free(*ptr_buff);
+		*ptr_buff = NULL;
+		return (line);
 	}
-	return (ft_strdup(stash));
-}
-
-static char	*update_stash(char *stash)
-{
-	char	*newline_pos;
-	size_t	len;
-	char	*new_stash;
-
-	if (!stash)
-		return (NULL);
-	newline_pos = ft_strchr(stash, '\n');
-	if (newline_pos)
+	if (ft_strchr(*ptr_stash, '\n') != NULL)
 	{
-		len = (size_t)(newline_pos - stash) + 1;
-		new_stash = ft_substr(stash, len, ft_strlen(stash) - len);
-		free(stash);
-		return (new_stash);
+		line = ft_substr(*ptr_stash, 0, (ft_strlen(*ptr_stash)
+					- ft_strlen(ft_strchr(*ptr_stash, '\n'))) + 1);
+		update_stash(ptr_stash);
+		return (line);
 	}
-	free(stash);
+	free(*ptr_stash);
+	*ptr_stash = NULL;
+	free(*ptr_buff);
+	*ptr_buff = NULL;
 	return (NULL);
 }
 
 char	*get_next_line(int fd)
 {
+	char		*buff;
 	static char	*stash;
-	char		*line;
+	ssize_t		bytes_read;
 
+	buff = NULL;
+	bytes_read = 1;
 	if (fd < 0 || BUFFER_SIZE <= 0)
 		return (NULL);
-	stash = read_to_stash(fd, stash);
-	if (!stash || !*stash)
+	while (bytes_read != 0)
 	{
-		free(stash);
-		stash = NULL;
-		return (NULL);
+		if (stash && ft_strchr(stash, '\n') != NULL)
+			return (extract_line(&stash, &buff, bytes_read));
+		buff = malloc(BUFFER_SIZE + 1);
+		if (buff == NULL)
+			return (NULL);
+		bytes_read = read(fd, buff, BUFFER_SIZE);
+		if (bytes_read <= 0)
+			break ;
+		buff[bytes_read] = '\0';
+		stash = read_to_stash(stash, buff);
+		free(buff);
+		buff = NULL;
 	}
-	line = extract_line(stash);
-	stash = update_stash(stash);
-	return (line);
+	return (extract_line(&stash, &buff, bytes_read));
 }
+
+// int	main(void)
+// {
+// 	int		fd;
+// 	char	*string;
+
+// 	fd = 0;
+// 	string = NULL;
+// 	fd = open("./file.txt", O_RDONLY);
+// 	if (fd < 0)
+// 		return (1);
+// 	string = get_next_line(fd);
+// 	while (string != NULL)
+// 	{
+// 		printf("%s", string);
+// 		string = get_next_line(fd);
+// 	}
+// 	free(string);
+// 	return (0);
+// }
